@@ -1,5 +1,7 @@
 # Contact API
 
+**[Experimentar a demo](https://byschmitt.github.io/contact-api/)** · [Ver testes no GitHub Actions](https://github.com/byschmitt/contact-api/actions/workflows/test.yml)
+
 O visitante envia uma mensagem, a conexão cai e o navegador tenta de novo. O servidor já gravou o primeiro pedido. Como evitar dois contatos na caixa de entrada?
 
 O Contact API identifica cada envio por uma chave. Ao receber os mesmos dados com a mesma chave, devolve o protocolo original. O exemplo funciona até quando duas requisições chegam ao mesmo tempo.
@@ -12,7 +14,7 @@ Projeto pessoal de [Alan Schmitt](https://github.com/byschmitt) · [Contrato Ope
 
 ## Experimentar em um minuto
 
-Baixe o ZIP, extraia a pasta e abra `public/index.html` em um navegador recente. A simulação funciona sem instalação. Os dados ficam na memória da aba e são descartados ao recarregar.
+Abra a [demo online](https://byschmitt.github.io/contact-api/) ou baixe o ZIP, extraia a pasta e abra `public/index.html` em um navegador recente. A simulação funciona sem instalação. Os dados ficam na memória da aba e são descartados ao recarregar.
 
 1. Clique em **Enviar mensagem**. Observe o status `201` e o campo `id`.
 2. Clique em **Repetir requisição**. O status muda para `200`, o campo `replayed` passa a `true` e o protocolo permanece igual.
