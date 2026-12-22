@@ -1,0 +1,14 @@
+{
+  "name": "contact-api-playground",
+  "private": true,
+  "version": "1.0.0",
+  "license": "Apache-2.0",
+  "author": "Alan Schmitt",
+  "scripts": {
+    "test": "node tests/browser.cjs",
+    "screenshots": "node tests/browser.cjs --screenshots"
+  },
+  "devDependencies": {
+    "playwright": "1.65.1"
+  }
+}

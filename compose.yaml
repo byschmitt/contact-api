@@ -1,0 +1,61 @@
+x-db: &db
+  image: mysql:8.4
+  environment: &mysql-env
+    MYSQL_DATABASE: contact
+    MYSQL_USER: contact
+    MYSQL_PASSWORD: ${DB_PASSWORD:-contact-local-only}
+    MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+  healthcheck:
+    test: ["CMD-SHELL", "MYSQL_PWD=$$MYSQL_PASSWORD mysql --protocol=tcp -h127.0.0.1 -u$$MYSQL_USER $$MYSQL_DATABASE -e 'SELECT id FROM contacts LIMIT 0'"]
+    interval: 3s
+    timeout: 4s
+    retries: 40
+
+x-env: &env
+  DB_HOST: db
+  DB_NAME: contact
+  DB_USER: contact
+  DB_PASSWORD: ${DB_PASSWORD:-contact-local-only}
+  RATE_SECRET: ${RATE_SECRET:-local-demo-limit-only}
+
+services:
+  db:
+    <<: *db
+    volumes:
+      - data:/var/lib/mysql
+      - ./database:/docker-entrypoint-initdb.d:ro
+  app:
+    build: .
+    environment: *env
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+  check-db:
+    <<: *db
+    profiles: [test]
+    environment:
+      <<: *mysql-env
+      MYSQL_DATABASE: contact_test
+    tmpfs:
+      - /var/lib/mysql
+    volumes:
+      - ./database:/docker-entrypoint-initdb.d:ro
+  tests:
+    profiles: [test]
+    build: .
+    environment:
+      <<: *env
+      DB_HOST: check-db
+      DB_NAME: contact_test
+      PHP_CLI_SERVER_WORKERS: "1"
+    depends_on:
+      check-db:
+        condition: service_healthy
+    volumes:
+      - ./tests:/app/tests:ro
+    command: ["php", "tests/integration.php"]
+
+volumes:
+  data:

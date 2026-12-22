@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="pt-BR" data-mode="demo">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Teste uma API de contato com validação e reenvio sem duplicação. Projeto pessoal de Alan Schmitt em PHP e MySQL.">
+  <title>Contact API · Alan Schmitt</title>
+  <link rel="icon" href="assets/mark.svg">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <svg class="icons" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+    <symbol id="rotate" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2.4 7M3 4v7h7"/></symbol>
+    <symbol id="duplicate" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M4 16H3V5a2 2 0 0 1 2-2h10v2"/></symbol>
+    <symbol id="book" viewBox="0 0 24 24"><path d="M12 6c-3-2-6-2-10-2v15q6-1 10 1 4-2 10-1V4q-6 0-10 2v14"/></symbol>
+  </svg>
+  <header><div class="wrap bar">
+    <div class="brand"><img src="assets/mark.svg" alt="" width="34" height="34">Contact API</div>
+    <nav><button id="guide"><svg><use href="#book"/></svg>Guia da API</button><span>v1.0</span></nav>
+  </div></header>
+  <main class="wrap">
+    <section class="intro">
+      <div>
+        <div class="mode" id="mode">Simulação local</div>
+        <h1>Teste de envio<span>.</span></h1>
+        <p id="context">Use dados fictícios. A simulação roda nesta aba, sem enviar e-mails.</p>
+      </div>
+      <svg class="plane" viewBox="0 0 350 130" aria-hidden="true">
+        <defs><pattern id="dots" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="7" cy="7" r="1.25" fill="#cad0e2"/></pattern></defs>
+        <path fill="url(#dots)" d="M50 0H350V130H50Z"/>
+        <path d="M1 85C72 120 135 38 92 42S88 149 199 75" stroke="#4553d4" fill="none" stroke-width="1.8" stroke-dasharray="5 6" stroke-linecap="round"/>
+        <g transform="rotate(-8,235,65)">
+          <path fill="#96a1ff" d="M162 46 318 17 224 80Z"/>
+          <path fill="#2330a0" d="M214 65 318 17 217 111Z"/>
+          <path fill="#7484fc" d="M217 111 226 76 318 17Z"/>
+          <path fill="#4553ed" d="M226 76 318 17 275 119Z"/>
+        </g>
+      </svg>
+    </section>
+    <div class="workspace">
+      <section class="form-panel panel" aria-labelledby="message">
+        <div class="row heading"><h2 id="message">Mensagem</h2><button id="sample"><svg><use href="#rotate"/></svg>Trocar exemplo</button></div>
+        <form novalidate>
+          <label for="name">Nome</label>
+          <input id="name" name="name" autocomplete="off" required aria-describedby="name-error" value="Lia Alves">
+          <small id="name-error"></small>
+          <label for="email">E-mail</label>
+          <input id="email" name="email" type="email" autocomplete="off" required aria-describedby="email-error" value="lia@example.test">
+          <small id="email-error"></small>
+          <div class="row"><label for="message-text">Mensagem</label><span id="counter"></span></div>
+          <textarea id="message-text" name="message" rows="4" required aria-describedby="message-error">Olá! Quero saber mais sobre a integração do formulário com a API.</textarea>
+          <small id="message-error"></small>
+          <button type="submit" class="primary"><span id="send">Enviar mensagem</span><svg><use href="#arrow"/></svg></button>
+          <button type="button" class="repeat" disabled><svg><use href="#rotate"/></svg>Repetir requisição</button>
+        </form>
+      </section>
+      <section class="terminal panel" aria-label="Inspetor HTTP">
+        <div class="row route"><div><b>POST</b> /api/contacts</div><span>HTTP</span></div>
+        <div class="request">
+          <div class="row tabs"><div>
+            <button id="json" aria-pressed="true">JSON</button>
+            <button id="curl" aria-pressed="false">cURL</button>
+          </div><button id="copy"><svg><use href="#duplicate"/></svg><span>Copiar</span></button></div>
+          <div class="key"><span>Idempotency-Key</span> <code id="key"></code></div>
+          <pre id="payload" tabindex="0"></pre>
+        </div>
+        <div class="response">
+          <div class="row"><h2>Resposta</h2><span id="status">Aguardando envio</span></div>
+          <pre id="body" hidden></pre>
+          <p id="feedback" role="status">Envie a mensagem e repita a requisição para comparar os protocolos.</p>
+        </div>
+      </section>
+    </div>
+    <noscript>Ative o JavaScript para usar a demonstração.</noscript>
+  </main>
+  <footer class="wrap row"><span>Projeto pessoal de <a href="https://github.com/byschmitt">Alan Schmitt</a></span><span>PHP 8.4 &nbsp; / &nbsp; MySQL 8.4</span></footer>
+  <dialog aria-labelledby="guide-title">
+    <div class="row"><h2 id="guide-title">Guia da API</h2><button id="close" aria-label="Fechar guia">×</button></div>
+    <p>Envie um objeto JSON com <code>name</code> (2 a 80 caracteres), <code>email</code> válido e <code>message</code> (10 a 2.000 caracteres). Use um UUID v4 no cabeçalho <code>Idempotency-Key</code>.</p>
+    <dl>
+      <dt>201</dt><dd>A primeira requisição cria o contato.</dd>
+      <dt>200</dt><dd>Repetir o envio com a mesma chave e os mesmos dados devolve o protocolo original.</dd>
+      <dt>409</dt><dd>Edite a mensagem depois do envio e clique em “Repetir requisição” para testar o conflito de chave.</dd>
+      <dt>422</dt><dd>Apague o nome e envie para testar a validação.</dd>
+      <dt>429</dt><dd>Limite de cinco novos contatos por minuto. Repetições idênticas não consomem a cota.</dd>
+    </dl>
+    <p>O botão “Enviar nova mensagem” cria uma nova chave. O exemplo cURL usa a API local em <code>127.0.0.1:8080</code>.</p>
+  </dialog>
+</body>
+</html>

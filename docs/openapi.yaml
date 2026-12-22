@@ -1,0 +1,132 @@
+openapi: 3.1.0
+info:
+  title: Contact API
+  version: 1.0.0
+  description: Recebe mensagens e registra uma entrega simulada no MySQL.
+  license:
+    name: Apache 2.0
+    identifier: Apache-2.0
+servers:
+  - url: http://127.0.0.1:8080
+paths:
+  /api/health:
+    get:
+      operationId: checkHealth
+      summary: Verifica o acesso à tabela de contatos
+      responses:
+        '200':
+          description: Banco acessível
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status: {type: string, const: ok}
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /api/contacts:
+    post:
+      operationId: createContact
+      summary: Registra um contato ou devolve o protocolo do envio anterior
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: UUID v4 exclusivo por envio lógico. Repita a chave ao tentar o mesmo pedido.
+          schema:
+            type: string
+            format: uuid
+            pattern: '^[a-fA-F0-9]{8}-[a-fA-F0-9]{4}-4[a-fA-F0-9]{3}-[89aAbB][a-fA-F0-9]{3}-[a-fA-F0-9]{12}$'
+          example: 01829f26-94ef-47d7-87fa-3515e69545c9
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [name, email, message]
+              properties:
+                name: {type: string, minLength: 2, maxLength: 80}
+                email: {type: string, format: email, maxLength: 254}
+                message: {type: string, minLength: 10, maxLength: 2000}
+                website:
+                  type: string
+                  const: ''
+                  description: Campo antispam opcional. Se presente, deve ficar vazio.
+            example:
+              name: Lia Alves
+              email: lia@example.test
+              message: Quero integrar o formulário ao meu site.
+      responses:
+        '201':
+          description: Contato criado com replayed igual a false
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Receipt'}
+        '200':
+          description: Repetição do mesmo envio com replayed igual a true
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Receipt'}
+        '400':
+          description: JSON, objeto ou chave inválida
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '409':
+          description: Chave já usada com outro conteúdo
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '413':
+          description: Corpo acima de 16.384 bytes
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '415':
+          description: O corpo deve usar application/json
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '422':
+          description: Erros de validação agrupados por campo
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              example: {error: validation_failed, fields: {email: invalid_email}}
+        '429':
+          description: Limite de cinco novos contatos por IP no minuto atual
+          headers:
+            Retry-After:
+              schema: {type: integer, minimum: 1, maximum: 60}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '503':
+          $ref: '#/components/responses/Unavailable'
+components:
+  responses:
+    Unavailable:
+      description: Serviço indisponível. Repetir com a mesma chave e os mesmos dados.
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+  schemas:
+    Receipt:
+      type: object
+      required: [id, replayed, delivery]
+      properties:
+        id: {type: string, pattern: '^[a-f0-9]{32}$'}
+        replayed: {type: boolean}
+        delivery: {type: string, const: simulated}
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error: {type: string}
+        fields:
+          type: object
+          additionalProperties: {type: string}
+        retry_after: {type: integer, minimum: 1, maximum: 60}
